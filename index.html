@@ -104,6 +104,16 @@ fieldset{border:0;padding:0;margin:16px 0 0}legend{padding:0 0 6px;font-weight:8
 </style>
 <section id="cr" hidden aria-label="Crear personaje"><div id="cv"><canvas id="cp" width="640" height="720" aria-label="Vista previa"></canvas><input id="cn" type="text" maxlength="14" placeholder="Ponle un nombre" aria-label="Nombre del personaje"></div>
 <div id="cz"><h2>Crea tu personaje</h2><div class="fila2" id="cs"></div><div class="fila2"><button id="cg" style="background:var(--yel);color:#1d1a05">Guardar y usar</button><button id="cx">Sorpresa</button><button id="cb">Borrar</button><button id="ck">Volver</button></div><p id="ct" style="margin:8px 0 0"></p><div id="cl"></div></div></section>
+<style>
+#ps{position:absolute;inset:0;z-index:7;display:flex;overflow:auto;padding:16px;background:#04140e8c}#ps .panel{width:min(560px,100%)}
+#ps .gr{display:grid;gap:10px;margin-top:14px}#ps .gr button{min-height:58px;font-size:20px}#ps .main{background:var(--yel);color:#1d1a05}#ps .seguro{background:#d92f3a}
+#pj fieldset{margin-top:12px}#pj .opts{grid-template-columns:repeat(auto-fit,minmax(104px,1fr))}#pj .opts button{min-height:48px;font-size:16px}#pj input{height:44px}
+</style>
+<div id="ps" hidden role="dialog" aria-label="Pausa"><div class="panel"><h2 id="pt">Pausa</h2><p id="pi"></p>
+<div class="gr" id="pm"><button class="main" id="p-seguir">Seguir</button><button id="p-reini">Reiniciar</button><button id="p-ajus">Ajustes</button><button id="p-salir">Salir de la partida</button></div>
+<div id="pj" hidden><fieldset><legend>Vista</legend><div class="opts" id="j-vw"></div></fieldset><fieldset><legend>Estilo gráfico</legend><div class="opts" id="j-st"></div></fieldset><fieldset><legend>Rivales</legend><div class="opts" id="j-lv"></div></fieldset>
+<fieldset><legend>Sonido y manejo</legend><div class="opts"><button id="j-snd"></button><button id="j-rit"></button><button id="j-auto"></button><button id="j-mus">Música</button><button id="j-ble" hidden>Conectar bici</button></div></fieldset><fieldset><legend>Volumen de la música</legend><input id="j-vol" type="range" min="0" max="100" aria-label="Volumen de la música"></fieldset>
+<div class="gr"><button class="main" id="p-listo">Listo</button></div></div></div></div>
 <div id="end" hidden><div class="panel"><h2 id="et"></h2><p id="es"></p><ol id="rank"></ol><p id="er"></p><div class="go"><button id="back">Cambiar ruta</button><button class="main" id="again">Revancha</button></div></div></div>
 <script>
 // Lectura Bluetooth: Indoor Bike Data (0x2AD2) y Cycling Speed and Cadence (0x2A5B)
@@ -598,7 +608,7 @@ function hud(){
   $('ngm').textContent=G.mar;$('gb').hidden=G.who===2;$('gc').textContent=cfg.auto?'auto':'cambio';$('ng').textContent=(grade(me.z,G.amp)*100).toFixed(0).replace('-0','0')+'%';$('nk').textContent=kcal();$('nr').parentNode.hidden=G.who===2||(bike.on&&!bike.rOK);$('nw').parentNode.hidden=G.who>0||I.v!=null;$('nk').parentNode.hidden=G.who>0;$('np').textContent=G.pts;$('ni').textContent=G.got;
   [...$('bar').children].forEach((e,i)=>e.style.left=Math.max(0,Math.min(100,(G.riv[i]||me).z/G.len*100))+'%');
   const n=G.state==='run'&&near();$('wave').disabled=!(G.state==='run'&&aSaludar());$('chal').disabled=!n||!!G.ch||G.len-me.z<220}
-function show(s){$('menu').hidden=s!=='menu';$('end').hidden=s!=='end';$('hud').hidden=$('bar').hidden=$('dock').hidden=s!=='game'}
+function show(s){$('ps').hidden=true;$('menu').hidden=s!=='menu';$('end').hidden=s!=='end';$('hud').hidden=$('bar').hidden=$('dock').hidden=s!=='game'}
 function start(){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(e){}if(mu.l.length&&!mu.on)toca();setup('count');$('sim').hidden=bike.on;$('cad').value=60;$('pause').textContent='Pausa';show('game');save()}
 
 // ---- sonido
@@ -639,8 +649,8 @@ const conectar=async()=>{const aviso=t=>{est(t);if(G.state==='run')msg(t,4)};try
   est('Conectando…');await enlazar(d);if(G.state==='run')msg('¡Bici conectada!',2);
   if(!vistos.has(d)){vistos.add(d);d.addEventListener('gattserverdisconnected',async()=>{
     bike.on=false;est('Se cortó la conexión. Reconectando…');const iba=G.state==='run';if(iba){G.state='pause';$('pause').textContent='Seguir';$('msg').textContent='Reconectando la bici…'}
-    for(let i=0;i<4;i++){await new Promise(q=>setTimeout(q,800+i*1200));try{await enlazar(d);if(iba&&G.state==='pause'){G.state='run';$('pause').textContent='Pausa';msg('¡Bici conectada!',2)}return}catch(e){}}
-    est('No se pudo reconectar. Pedalea un poco y toca Conectar bicicleta.');if(iba)$('msg').textContent='Bici desconectada'})}
+    for(let i=0;i<4;i++){await new Promise(q=>setTimeout(q,800+i*1200));try{await enlazar(d);if(iba&&G.state==='pause'){G.state='run';$('ps').hidden=true;$('pause').textContent='Pausa';msg('¡Bici conectada!',2)}return}catch(e){}}
+    est('No se pudo reconectar. Pedalea un poco y toca Conectar bicicleta.');if(iba&&G.state==='pause'){$('msg').textContent='';menuPausa();$('pi').textContent='La bici se desconectó. Puedes volver a conectarla en Ajustes.'}})}
 }catch(e){aviso(e&&e.name==='NotFoundError'?'No elegiste ninguna bici.':'No se conectó. Cierra otras apps que usen la bici, pedalea y vuelve a intentar.')}};
 $('ble').onclick=$('ble2').onclick=conectar;
 $('full').hidden=!document.fullscreenEnabled;
@@ -652,9 +662,26 @@ addEventListener('keydown',e=>{if($('dock').hidden||/text|url|range/.test(e.targ
 $('vista').onclick=()=>{cfg.vw=(cfg.vw+1)%3;save();msg(['Vista desde atrás','Primera persona','Vista de frente'][cfg.vw],1.3)};
 let nsal=0;$('wave').onclick=()=>{const r=aSaludar(),g=G;if(!r)return;r.gt=++nsal;G.me.wv=G.t+1.4;{const t=saca('yo',YO).replace('#',CH[r.ch].n);if(cfg.vw===1)msg(t,.9);else say(G.me,t)}setTimeout(()=>{if(G===g&&G.state==='run')responde(r,frase(r))},900)};
 $('chal').onclick=()=>{const r=near();if(r&&!G.ch){G.ch={r,end:Math.max(G.me.z,r.z)+200};say(r,'¡Acepto! 200 metros.');msg('Reto con '+CH[r.ch].n)}};
-$('pause').onclick=()=>{if(G.state==='run'){G.state='pause';$('pause').textContent='Seguir';$('msg').textContent='Pausa'}else if(G.state==='pause'){G.state='run';$('pause').textContent='Pausa';$('msg').textContent=''}};
+let sono=false;
+const pausar=()=>{if(G.state!=='run'&&G.state!=='count')return;G.prev=G.state;G.state='pause';$('pause').textContent='Seguir';$('msg').textContent='';sono=mu.on;if(mu.on)au.pause();if(window.speechSynthesis)speechSynthesis.cancel();menuPausa()};
+const menuPausa=()=>{$('ps').hidden=false;ajustes(false);$('pi').textContent=RT[G.rt].n+' · faltan '+Math.max(0,Math.round(G.len-G.me.z))+' m · '+fmt(G.t);$('p-seguir').focus()};
+const seguir=()=>{$('ps').hidden=true;if(G.state!=='pause')return;G.state=G.prev||'run';$('pause').textContent='Pausa';$('msg').textContent='';if(sono)au.play().catch(()=>{mu.on=false});sono=false};
+$('pause').onclick=()=>{if(G.state==='pause'&&!$('ps').hidden)seguir();else if(G.state==='pause')menuPausa();else pausar()};
+// reiniciar y salir piden un segundo toque, para que no se pierda la carrera por error
+const doble=(id,t,f)=>{const b=$(id);let k=0;const n=()=>{clearTimeout(k);k=0;b.textContent=t;b.classList.remove('seguro')};b.onclick=()=>{if(k){n();f()}else{b.textContent='¿Seguro? Toca otra vez';b.classList.add('seguro');k=setTimeout(n,3000)}}};
+doble('p-reini','Reiniciar',()=>{$('ps').hidden=true;const c=$('cad').value;start();$('cad').value=c;if(sono)au.play().catch(()=>{mu.on=false});sono=false});
+doble('p-salir','Salir de la partida',()=>{$('ps').hidden=true;$('pause').textContent='Pausa';mu.on=false;sono=false;pinta();setup('demo');show('menu')});
+const marca=(id,i)=>[...$(id).children].forEach((q,j)=>q.setAttribute('aria-pressed',i===j));
+const grupo=(id,key,arr,f)=>{$(id).replaceChildren(...arr.map((t,i)=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>{cfg[key]=i;save();marca(id,i);if(f)f(i)};return b}));marca(id,cfg[key])};
+function ajustes(si){$('pj').hidden=!si;$('pm').hidden=$('pi').hidden=si;$('pt').textContent=si?'Ajustes':'Pausa';if(!si)return;
+  grupo('j-vw','vw',['Desde atrás','Primera persona','De frente']);grupo('j-st','st',['Ilustrado','Píxeles','Neón','Cuaderno'],i=>{fit();thumbs();marca('o-st',i)});grupo('j-lv','lv',LV.map(l=>l[0]),i=>marca('o-lv',i));
+  const t=()=>{$('j-snd').textContent='Sonido: '+(mute?'no':'sí');$('j-rit').textContent='Ritmo: '+(mu.rit?'sí':'no');$('j-auto').textContent='Cambio auto: '+(cfg.auto?'sí':'no');$('j-auto').hidden=G.who===2;$('j-ble').hidden=!canBLE||bike.on;$('j-vol').value=mu.vol*100};t();
+  $('j-snd').onclick=()=>{$('snd').click();t()};$('j-rit').onclick=()=>{$('rit').click();t()};$('j-auto').onclick=()=>{$('ga').click();t()};$('j-mus').onclick=()=>verMus();$('j-ble').onclick=async()=>{await conectar();t()};
+  $('j-vol').oninput=()=>{mu.vol=$('j-vol').value/100;au.volume=mu.vol;gm()}}
+$('p-seguir').onclick=seguir;$('p-ajus').onclick=()=>ajustes(true);$('p-listo').onclick=()=>ajustes(false);
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('dock').hidden)$('pause').click()});
 addEventListener('keydown',e=>{if(!$('dock').hidden&&/^v$/i.test(e.key)&&e.target.type!=='text'&&e.target.type!=='url')$('vista').click();if($('dock').hidden||e.target.type==='range')return;const d={ArrowUp:5,ArrowDown:-5}[e.key];if(d){$('cad').value=+$('cad').value+d;e.preventDefault()}});
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&G.state==='run')$('pause').click()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pausar()});
 // ---- estudio de voces: todo queda guardado en este equipo
 const QS=()=>['Mamá','Papá','Profe Rueda','Voz del juego',...TM.flat().map(k=>k.n)];
 const base=new Promise((ok,no)=>{try{const q=indexedDB.open('ruta-voces',2);q.onupgradeneeded=()=>{for(const n of['v','m'])if(!q.result.objectStoreNames.contains(n))q.result.createObjectStore(n)};q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)}catch(e){no(e)}});
